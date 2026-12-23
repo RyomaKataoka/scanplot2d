@@ -9,7 +9,7 @@
 body{margin:0;height:100vh;display:grid;grid-template:auto 1fr/250px 1fr;font:14px/1.5 "Yu Gothic UI","Meiryo","Noto Sans CJK JP",sans-serif;color:var(--ink);background:var(--bg)}
 header{grid-column:1/3;display:flex;gap:12px;align-items:center;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
 h1{font-size:16px;margin:0}
-button,select,input[type=number]{font:inherit;color:inherit;background:#fff;border:1px solid #aeb9c3;border-radius:4px;padding:4px 8px;min-width:0}
+button,select,input[type=number],input[type=text]{font:inherit;color:inherit;background:#fff;border:1px solid #aeb9c3;border-radius:4px;padding:4px 8px;min-width:0}
 button{cursor:pointer}button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .pri,[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -22,7 +22,7 @@ fieldset{border:0;padding:0;margin:0 0 16px;min-width:0}legend{font-weight:600;p
 label.ck{display:flex;gap:7px;align-items:center;margin:5px 0}
 main{min-width:0;min-height:0;display:flex;flex-direction:column;padding:10px;gap:8px}
 #bar{display:flex;gap:6px;flex-wrap:wrap}#bar .sp{flex:1}
-#warn{background:#fff6dc;border:1px solid #dfbe62;border-radius:4px;padding:5px 10px;white-space:pre-line}
+#warn{background:#fff6dc;border:1px solid #dfbe62;border-radius:4px;padding:5px 10px;white-space:pre-line;max-height:120px;overflow:auto;flex:none}
 #warn.err{background:#fdeceb;border-color:#d98a84}
 #plots{flex:1;min-height:0;display:grid;gap:8px}
 #plots.all{grid-template:1fr 1fr/1fr 1fr}#plots.all #pl{grid-column:1/3}
@@ -31,6 +31,13 @@ main{min-width:0;min-height:0;display:flex;flex-direction:column;padding:10px;ga
 #empty b{font-size:18px;color:var(--ink)}
 body.drag main{outline:3px solid var(--acc);outline-offset:-3px}
 .note{color:var(--sub);font-size:12px;margin:3px 0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #aeb9c3;flex:none;margin-right:2px;vertical-align:-1px}
+#clist{max-height:190px;overflow:auto}#clist span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cmp{flex:1;min-height:0;display:grid;gap:8px;grid-template:1fr 1fr auto/1.15fr 1fr}#c2{grid-row:1/3}
+#tabw{grid-column:1/3;max-height:200px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:4px}
+#ctab{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ctab th,#ctab td{padding:4px 10px;text-align:right;border-bottom:1px solid var(--line)}#ctab th:first-child{text-align:left}#ctab thead th{position:sticky;top:0;background:#f5f7f9}#ctab tbody th{font-weight:400}
+#cap{padding:5px 10px;margin:0}
 </style></head><body>
 <header><h1>ScanPlot2D</h1><button id="open" class="pri">ファイルを開く</button><input id="file" type="file" multiple hidden>
 <select id="files" aria-label="表示するファイル" hidden></select><span id="meta"></span></header>
@@ -39,29 +46,44 @@ body.drag main{outline:3px solid var(--acc);outline-offset:-3px}
 <div class="row"><label for="norm">規格化（÷）</label><select id="norm"></select></div>
 <label class="ck"><input type="checkbox" id="neg">符号を反転（×−1）</label>
 <label class="ck"><input type="checkbox" id="log">対数表示</label></fieldset>
-<fieldset><legend>カラー（3D・2D）</legend>
+<fieldset class="one"><legend>カラー（3D・2D）</legend>
 <div class="row"><label for="cmap">配色</label><select id="cmap"><option>Viridis</option><option>Cividis</option><option>Jet</option><option>Hot</option><option>Greys</option></select></div>
 <div class="pair"><input id="zmin" type="number" step="any" placeholder="最小 自動" aria-label="カラー最小"><span>〜</span><input id="zmax" type="number" step="any" placeholder="最大 自動" aria-label="カラー最大"></div>
 <div class="row"><label for="lev">等高線の段数</label><input id="lev" type="number" min="2" max="100" value="15"></div>
 <label class="ck"><input type="checkbox" id="clines" checked>等高線を表示</label>
 <label class="ck"><input type="checkbox" id="equal">X:Y を実寸比にする</label></fieldset>
-<fieldset><legend>2D</legend><div class="row"><label for="mode2">塗り方</label><select id="mode2"><option value="c">コンター</option><option value="h">升目（補間なし）</option></select></div>
+<fieldset class="one"><legend>2D</legend><div class="row"><label for="mode2">塗り方</label><select id="mode2"><option value="c">コンター</option><option value="h">升目（補間なし）</option></select></div>
 <label class="ck"><input type="checkbox" id="clab">等高線に値を表示（線形時）</label></fieldset>
-<fieldset><legend>3D</legend><label class="ck"><input type="checkbox" id="proj">底面にコンターを投影</label>
+<fieldset class="one"><legend>3D</legend><label class="ck"><input type="checkbox" id="proj">底面にコンターを投影</label>
 <div class="row"><label for="zh">高さの比率</label><input id="zh" type="range" min="0.2" max="1.5" step="0.1" value="0.7" style="width:125px"></div>
 <button id="cam">視点を戻す</button></fieldset>
-<fieldset><legend>ラインプロット</legend>
+<fieldset class="one"><legend>ラインプロット</legend>
 <div class="pair"><input id="ymin" type="number" step="any" placeholder="y 最小" aria-label="表示する y の最小"><span>〜</span><input id="ymax" type="number" step="any" placeholder="y 最大" aria-label="表示する y の最大"></div>
 <div class="row"><label for="ystep">間引き（本）</label><input id="ystep" type="number" min="1" value="1"></div>
 <div class="row"><label for="off">縦にずらす</label><input id="off" type="range" min="0" max="100" value="0" style="width:125px"></div>
 <label class="ck"><input type="checkbox" id="mk">測定点を表示</label>
 <p class="note">凡例をクリックで表示切替、ダブルクリックでその線だけ表示</p></fieldset>
+<fieldset class="two" hidden><legend>比較するファイル</legend><div id="clist"></div>
+<div class="row"><label for="cref">基準</label><select id="cref"></select></div></fieldset>
+<fieldset class="two" hidden><legend>重ね方</legend>
+<label class="ck"><input type="checkbox" id="cnorm" checked>各ピークで規格化</label>
+<div class="row"><label for="calign">位置合わせ</label><select id="calign"><option value="">なし</option><option value="c">重心</option><option value="p">ピーク</option></select></div>
+<div class="row"><label for="clv">等高線 [%]</label><input id="clv" type="text" value="50, 10" style="width:125px"></div>
+<p class="note">ピークに対する割合（規格化なしでは基準ファイルのピークに対する割合）</p>
+<label class="ck"><input type="checkbox" id="ceq">X:Y を実寸比にする</label></fieldset>
+<fieldset class="two" hidden><legend>断面</legend>
+<div class="row"><label for="csec">位置</label><select id="csec"><option value="p">各ピークを通る</option><option value="m">位置を指定</option></select></div>
+<div id="cq" hidden><div class="pair"><input id="cqx" type="number" step="any" placeholder="x" aria-label="Y 方向断面の x 位置"><span>,</span><input id="cqy" type="number" step="any" placeholder="y" aria-label="X 方向断面の y 位置"></div><p class="note">最も近い測定列の値を使います。位置合わせ中は、合わせた後の座標です。</p></div></fieldset>
+<fieldset class="two" hidden><legend>数値の計算</legend>
+<div class="row"><label for="cbg">BG 差引</label><select id="cbg"><option value="edge">外周の中央値</option><option value="none">なし</option></select></div>
+<div class="row"><label for="cth">重心しきい値 [%]</label><input id="cth" type="number" min="0" max="90" value="10" style="width:80px"></div></fieldset>
 </aside>
 <main>
-<div id="bar"><button data-v="all">3面</button><button data-v="p3">3D コンター</button><button data-v="p2">2D コンター</button><button data-v="pl">ライン</button><span class="sp"></span><button id="png">PNG 保存</button><button id="svg">SVG 保存</button></div>
+<div id="bar"><button data-v="all">3面</button><button data-v="p3">3D コンター</button><button data-v="p2">2D コンター</button><button data-v="pl">ライン</button><button data-v="cmp">比較</button><span class="sp"></span><button id="png">PNG 保存</button><button id="svg">SVG 保存</button></div>
 <div id="warn" role="status" hidden></div>
 <div id="empty"><b>スキャンファイルをここにドロップ</b><span>拡張子は問いません。複数同時に開けます。</span><button id="demo">サンプルデータで試す</button></div>
 <div id="plots" hidden><div id="p3" class="p"></div><div id="p2" class="p"></div><div id="pl" class="p"></div></div>
+<div id="cmp" hidden><div id="c2" class="p"></div><div id="cx" class="p"></div><div id="cy" class="p"></div><div id="tabw"><table id="ctab"></table><p class="note" id="cap">FWHM はピークを通る断面で計算。Δ は基準ファイルとの差。— は半値がスキャン範囲内にないことを示します。 <button id="csv">CSV 保存</button></p></div></div>
 </main>
 <script>/**
 * plotly.js v4.3.1
@@ -3830,7 +3852,12 @@ function build(){const d=cur,log=$('log').checked;let lo=Infinity,hi=-Infinity,d
  const raw=d.idx.map(r=>Array.from(r,i=>i<0?null:val(d,d.rows[i])));
  const z=raw.map(r=>r.map(v=>{if(v===null)return null;if(log){if(v<=0){drop++;return null}v=Math.log10(v)}if(v<lo)lo=v;if(v>hi)hi=v;return v}));
  return{d,log,raw,z,lo,hi,drop}}
-function draw(){if(!cur)return;const s=build(),{d,log,z,raw}=s,w=[...d.warn];let err=false;
+function draw(){if(!cur)return;const c=view=='cmp';
+ document.querySelectorAll('[data-v]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v==view));
+ document.querySelectorAll('.one').forEach(e=>e.hidden=c);document.querySelectorAll('.two').forEach(e=>e.hidden=!c);
+ $('plots').hidden=c;$('cmp').hidden=!c;$('files').hidden=c;
+ [...$('chs').children].forEach((e,i)=>e.setAttribute('aria-pressed',i==ch));
+ if(c)return drawCmp();const s=build(),{d,log,z,raw}=s,w=[...d.warn];let err=false;
  const flat2=d.x.length>1&&d.y.length>1, none=!isFinite(s.lo);
  if(none){w.unshift(log?'正の値がないため対数表示できません。「符号を反転」を試すか、対数表示を外してください。':'このチャンネルに有効な値がありません。');err=true}
  else if(s.drop)w.push(`0 以下の ${s.drop} 点は対数表示できないため空白にしています。`);
@@ -3886,12 +3913,12 @@ function plot(id,tr,lay){try{Plotly.react(id,tr,lay,CFG).catch(e=>fail(id,e))}ca
 function fail(id,e){console.error(e);$('warn').hidden=false;$('warn').textContent+=`\n${id=='p3'?'3D':'グラフ'}を描画できませんでした: ${e.message||e}`}
 
 /* ---------- 操作 ---------- */
-function select(d){cur=d;$('files').value=d.id;$('empty').hidden=true;$('plots').hidden=false;
+function select(d){cur=d;$('files').value=d.id;$('empty').hidden=true;
  if(ch>=d.names.length)ch=0;const o=$('norm').value;
  $('chs').replaceChildren(...d.names.map((n,i)=>{const b=document.createElement('button');b.textContent=b.title=n;b.onclick=()=>{ch=i;draw()};return b}));
  $('norm').replaceChildren(new Option('なし',''),...d.names.map((n,i)=>new Option(n,i)));$('norm').value=o!==''&&+o<d.names.length?o:'';
  $('png').disabled=$('svg').disabled=false;draw()}
-let seq=0;function add(d){d.id='f'+(++seq);files.push(d);$('files').hidden=false;$('files').add(new Option(d.name,d.id));select(d)}
+let seq=0;function add(d){d.id='f'+(++seq);for(let b=d.name,k=2;files.some(f=>f.name==d.name);)d.name=`${b} (${k++})`;files.push(d);if(!assign(d.id))cmpNote='比較できるのは 8 ファイルまでです。9 件目以降は選択していません。';listFiles();$('files').add(new Option(d.name,d.id));select(d)}
 async function load(list){const bad=[];for(const f of list){try{add(parse(decode(await f.arrayBuffer()),f.name))}catch(e){bad.push(`${f.name}: ${e.message}`)}}
  if(bad.length){const w=$('warn');w.className='err';w.textContent=bad.join('\n')+(cur&&cur.warn.length?'\n'+cur.warn.join('\n'):'');w.hidden=false}}
 $('open').onclick=()=>$('file').click();
@@ -3901,16 +3928,91 @@ let dn=0;addEventListener('dragenter',()=>{dn++;document.body.classList.add('dra
 addEventListener('dragleave',()=>{if(--dn<=0){dn=0;document.body.classList.remove('drag')}});
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();dn=0;document.body.classList.remove('drag');load([...e.dataTransfer.files])});
-document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(cur){draw();for(const i of['p3','p2','pl'])if(!$(i).hidden)Plotly.Plots.resize(i)}});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;if(cur){draw();for(const i of shown())Plotly.Plots.resize(i)}});
 let tm;document.querySelector('aside').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(draw,120)});
 $('cam').onclick=()=>{if(cur&&!$('p3').hidden)Plotly.relayout('p3',{'scene.camera':CAM})};
-async function save(format){const S={p3:'3D',p2:'2D',pl:'line'},clean=t=>t.replace(/[\\/:*?"<>|\s]+/g,'_');
- for(const i of['p3','p2','pl'])if(!$(i).hidden&&$(i).data&&$(i).data.length){const r=$(i).getBoundingClientRect();
-  try{await Plotly.downloadImage(i,{format,width:Math.round(r.width),height:Math.round(r.height),scale:format=='png'?3:1,filename:clean(cur.name.replace(/\.[^.]+$/,'')+'_'+cname(cur).replace(' / ','per')+'_'+S[i])})}catch(e){fail(i,e)}}}
+const shown=()=>view=='cmp'?['c2','cx','cy']:['p3','p2','pl'].filter(i=>!$(i).hidden),clean=t=>t.replace(/ \/ /g,'per').replace(/[\\/:*?"<>|\s]+/g,'_');
+async function save(format){const S={p3:'3D',p2:'2D',pl:'line',c2:'2D',cx:'X',cy:'Y'};
+ for(const i of shown())if($(i).data&&$(i).data.length){const r=$(i).getBoundingClientRect();
+  try{await Plotly.downloadImage(i,{format,width:Math.round(r.width),height:Math.round(r.height),scale:format=='png'?3:1,filename:clean((view=='cmp'?'compare':cur.name.replace(/\.[^.]+$/,''))+'_'+cname(cur)+'_'+S[i])})}catch(e){fail(i,e)}}}
 $('png').onclick=()=>save('png');$('svg').onclick=()=>save('svg');$('png').disabled=$('svg').disabled=true;
-$('demo').onclick=()=>{let t='2026/12/22 10:00:00\nPOS1, POS2, '+[0,1,2,3,4,5,6,7].map(i=>'Ch'+i).join(', ')+'\n';
- for(let j=0;j<=24;j++)for(let i=0;i<=40;i++){const x=-2+i*.1,y=-1.2+j*.1,g=(a,b,p,q)=>Math.exp(-((x-a)**2)/p-((y-b)**2)/q);
+$('demo').onclick=()=>{for(const[m,dx,dy,wd]of[[1,0,0,1],[2,.25,-.12,.7]]){let t=`2026/12/22 1${m}:00:00\nPOS1, POS2, `+[0,1,2,3,4,5,6,7].map(i=>'Ch'+i).join(', ')+'\n';
+ for(let j=0;j<=24;j++)for(let i=0;i<=40;i++){const x=-2+i*.1,y=-1.2+j*.1,g=(a,b,p,q)=>Math.exp(-((x-a-dx)**2)/p/wd-((y-b-dy)**2)/q/wd);
   t+=[x.toFixed(3),y.toFixed(3),...[0,1,2,3,4,5,6,7].map(k=>(1e-9*(k+1)*(g(-.5+.1*k,.1,.5,.2)+.5*g(.9,-.4,.15,.1)+.01)).toExponential(5))].join(', ')+'\n'}
- add(parse(t,'サンプル（模擬データ）.dat'))};
+ add(parse(t,`サンプル${m}（模擬データ）.dat`))}select(files[files.length-2])};
+/* ---------- 比較 ---------- */
+const PAL=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647'],SYM=['circle','square','diamond','triangle-up','cross','star','triangle-down','x'];
+const DASH=['solid','dash','dot','dashdot','longdash'];
+const slot=new Map(); // ファイル id → 色番号。ほかのファイルを外しても色は変わらない
+let refId=null,cmpRows=[];
+function assign(id){if(slot.has(id))return true;for(let k=0;k<PAL.length;k++)if(![...slot.values()].includes(k)){slot.set(id,k);return true}return false}
+function listFiles(){const box=$('clist');box.replaceChildren(...files.map(f=>{const l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('i'),t=document.createElement('span');
+  l.className='ck';c.type='checkbox';c.checked=slot.has(f.id);s.className='sw';s.style.background=slot.has(f.id)?PAL[slot.get(f.id)]:'transparent';t.textContent=t.title=f.name;
+  c.onchange=()=>{if(c.checked){if(!assign(f.id)){c.checked=false;cmpNote='比較できるのは 8 ファイルまでです。'}}else slot.delete(f.id);listFiles();draw();};
+  l.append(c,s,t);return l}));
+ const on=files.filter(f=>slot.has(f.id));if(!on.some(f=>f.id==refId))refId=on.length?on[0].id:null;
+ $('cref').replaceChildren(...on.map(f=>new Option(f.name,f.id)));$('cref').value=refId||''}
+let cmpNote='';$('clist').addEventListener('input',e=>e.stopPropagation());
+const median=a=>{a=a.slice().sort((p,q)=>p-q);const m=a.length>>1;return a.length?a.length%2?a[m]:(a[m-1]+a[m])/2:0};
+/* 断面 p(位置), v(強度) で、k 番目のピークから両側に半値をたどる */
+function fwhm(p,v,k){const h=v[k]/2,go=s=>{for(let i=k;;i+=s){const n=i+s;if(n<0||n>=v.length||v[n]===null)return null;if(v[n]<=h)return p[i]+(v[i]-h)/(v[i]-v[n])*(p[n]-p[i])}};
+ const a=go(-1),b=go(1);return a===null||b===null?null:Math.abs(b-a)}
+/* セル幅（不等間隔の格子で重心がずれないように） */
+const widths=a=>a.map((_,i)=>a.length<2?1:((a[Math.min(i+1,a.length-1)]-a[Math.max(i-1,0)])/2));
+function analyse(d){const raw=d.idx.map(r=>Array.from(r,i=>i<0?null:val(d,d.rows[i]))),nx=d.x.length,ny=d.y.length;
+ if(ch>=d.names.length)return{d,err:`Ch の数が足りないため除外しました。`};
+ if(nx<3||ny<3)return{d,err:'X・Y ともに 3 点以上の格子でないため除外しました。'};
+ const edge=[];let mn=Infinity,mx=-Infinity;raw.forEach((r,j)=>r.forEach((v,i)=>{if(v===null)return;if(v<mn)mn=v;if(v>mx)mx=v;if(!i||!j||i==nx-1||j==ny-1)edge.push(v)}));
+ if(mn===Infinity)return{d,err:'有効な値がないため除外しました。'};
+ const bg=$('cbg').value=='edge'?median(edge):0,z=raw.map(r=>r.map(v=>v===null?null:v-bg)),w=[];
+ let pk=-Infinity,pi=0,pj=0;z.forEach((r,j)=>r.forEach((v,i)=>{if(v!==null&&v>pk){pk=v;pi=i;pj=j}}));
+ if(!(pk>0))return{d,err:'正のピークがないため除外しました。「符号を反転」を試してください。'};
+ if(bg-mn>pk)w.push('負の向きのほうが大きい信号です。「符号を反転」を試してください。');
+ if(!pi||!pj||pi==nx-1||pj==ny-1)w.push('最大値がスキャン範囲の端にあります。ピーク・重心・FWHM は正しくない可能性があります。');
+ const X=d.idx.map((r,j)=>Array.from(r,(k,i)=>k<0?d.x[i]:d.rows[k][0])),Y=d.idx.map((r,j)=>Array.from(r,(k)=>k<0?d.y[j]:d.rows[k][1]));
+ const T=pk*Math.min(90,Math.max(0,inp('cth')??10))/100,wx=widths(d.x),wy=widths(d.y);let s=0,sx=0,sy=0;
+ z.forEach((r,j)=>r.forEach((v,i)=>{if(v===null||v<=T)return;const q=(v-T)*wx[i]*wy[j];s+=q;sx+=q*X[j][i];sy+=q*Y[j][i]}));
+ return{d,bg,z,pk,pi,pj,X,Y,px:X[pj][pi],py:Y[pj][pi],cx:sx/s,cy:sy/s,fx:fwhm(X[pj],z[pj],pi),fy:fwhm(Y.map(r=>r[pi]),z.map(r=>r[pi]),pj),w}}
+const near=(a,v)=>{let k=0;a.forEach((q,i)=>{if(Math.abs(q-v)<Math.abs(a[k]-v))k=i});const st=a.length>1?Math.abs(a[Math.min(k+1,a.length-1)]-a[Math.max(k-1,0)])/(k&&k<a.length-1?2:1):0;return Math.abs(a[k]-v)<=st*.5+1e-12?k:-1};
+const short=s=>s.length>30?s.slice(0,18)+'…'+s.slice(-11):s;
+function drawCmp(){
+ const log=$('log').checked,w=[],on=files.filter(f=>slot.has(f.id));if(cmpNote){w.push(cmpNote);cmpNote=''}
+ if(on.length<2)w.push('比較するファイルを 2 つ以上選んでください。追加のファイルは画面にドロップできます。');
+ const all=on.map(analyse),A=all.filter(a=>!a.err);all.forEach(a=>{if(a.err)w.push(`${a.d.name}: ${a.err}`);else{a.w.forEach(m=>w.push(`${a.d.name}: ${m}`));a.d.warn.forEach(m=>w.push(`${a.d.name}: ${m}`))}});
+ const ref=A.find(a=>a.d.id==refId)||A[0];
+ if(ref&&ref.d.id!=refId&&refId)w.push(`基準ファイルを使えないため、${ref.d.name} を基準にしています。`);
+ if(A.some(a=>a.d.xn!=ref.d.xn||a.d.yn!=ref.d.yn))w.push('ファイルによって軸の名前が違います。同じ軸のスキャンか確認してください。');
+ if(A.some(a=>a.d.names[ch]!=ref.d.names[ch]))w.push('ファイルによって、選択中のチャンネルの名前が違います。');
+ const al=$('calign').value,ox=a=>al=='c'?a.cx:al=='p'?a.px:0,oy=a=>al=='c'?a.cy:al=='p'?a.py:0,nm=$('cnorm').checked;
+ const lv=[...new Set($('clv').value.split(/[\s,、，]+/).map(Number).filter(v=>v>0&&v<100))].sort((a,b)=>b-a).slice(0,5);
+ if(!lv.length&&A.length)w.push('等高線の高さは 0 より大きく 100 未満の数値で指定してください（例: 50, 10）。');
+ const suf=al=='c'?'（重心基準）':al=='p'?'（ピーク基準）':'',xn=ref?esc(ref.d.xn)+suf:'',yn=ref?esc(ref.d.yn)+suf:'',cn=ref?esc(cname(ref.d)):'';
+ const I=cn+(nm?'（ピーク=1）':$('cbg').value=='edge'?'（BG 差引）':'');
+ const L={font:FONT,paper_bgcolor:'#fff',plot_bgcolor:'#fff',showlegend:true,legend:{orientation:'h',x:0,y:1.02,yanchor:'bottom',font:{size:12}},margin:{l:70,r:20,t:30,b:52},hoverlabel:{align:'left'}};
+ const t2=[],tx=[],ty=[],col=a=>PAL[slot.get(a.d.id)];
+ const sec=$('csec').value=='m',qx=inp('cqx'),qy=inp('cqy');$('cq').hidden=!sec;
+ if(sec&&(qx===null||qy===null)&&A.length)w.push('断面の位置 x と y を入力してください。空欄の方向はピークを通る断面で描いています。');
+ for(const a of A){const c=col(a),g=a.d.id,n=esc(short(a.d.name)),div=nm?a.pk:1,X=a.d.x.map(v=>v-ox(a)),Y=a.d.y.map(v=>v-oy(a));
+  lv.forEach((l,k)=>{const q=l/100*(nm?a.pk:ref.pk);t2.push({type:'contour',x:X,y:Y,z:a.z,autocontour:false,contours:{start:q,end:q,size:Math.abs(q)||1,coloring:'none'},line:{color:c,width:2,dash:DASH[k]},showscale:false,showlegend:false,legendgroup:g,hoverinfo:'skip'})});
+  t2.push({type:'scatter',mode:'markers',x:[a.cx-ox(a)],y:[a.cy-oy(a)],name:n,legendgroup:g,marker:{color:c,size:10,symbol:SYM[slot.get(g)],line:{color:'#fff',width:1.5}},hoverinfo:'text',text:[`${esc(a.d.name)}<br>重心 ${fmt(a.cx)}, ${fmt(a.cy)}`]});
+  const j=sec&&qy!==null?near(Y,qy):a.pj,i=sec&&qx!==null?near(X,qx):a.pi;
+  const ln=(xs,vs,at)=>({type:'scatter',mode:'lines+markers',name:n,legendgroup:g,x:xs,y:vs.map(v=>v===null||log&&v<=0?null:v/div),line:{color:c,width:2},marker:{color:c,size:5,symbol:SYM[slot.get(g)]},hoverinfo:'text',text:xs.map((x,k)=>`${esc(a.d.name)}（${at}）<br>${fmt(x)}: ${fmt(vs[k]===null?null:vs[k]/div)}`)});
+  if(j<0)w.push(`${a.d.name}: 指定した y が測定範囲の外です。`);else tx.push(ln(a.X[j].map(v=>v-ox(a)),a.z[j],`y = ${fmt(Y[j])}`));
+  if(i<0)w.push(`${a.d.name}: 指定した x が測定範囲の外です。`);else ty.push(ln(a.Y.map(r=>r[i]-oy(a)),a.z.map(r=>r[i]),`x = ${fmt(X[i])}`))}
+ if(A.length)lv.forEach((l,k)=>t2.push({type:'scatter',mode:'lines',x:[null],y:[null],name:l+' %',line:{color:'#5a6875',width:2,dash:DASH[k]},hoverinfo:'skip'}));
+ const rev=[ch,$('norm').value,$('neg').checked,al,nm,log].join(),ya={...AX,title:{standoff:10,text:I},type:log?'log':'linear'};
+ plot('c2',t2,{...L,uirevision:al+$('ceq').checked,xaxis:{...AX,title:{text:xn},constrain:'domain'},yaxis:{...AX,title:{text:yn,standoff:10},constrain:'domain',...($('ceq').checked?{scaleanchor:'x',scaleratio:1}:{})}});
+ plot('cx',tx,{...L,uirevision:rev,xaxis:{...AX,title:{text:xn}},yaxis:ya});plot('cy',ty,{...L,uirevision:rev,xaxis:{...AX,title:{text:yn}},yaxis:ya});
+ // 表
+ const H=['ファイル','ピーク強度','BG','ピーク X','ピーク Y','重心 X','重心 Y','FWHM X','FWHM Y','Δ重心 X','Δ重心 Y','ΔFWHM X','ΔFWHM Y'],df=(p,q)=>p===null||q===null?null:p-q;
+ cmpRows=A.length?[H,...A.map(a=>[a.d.name,a.pk,a.bg,a.px,a.py,a.cx,a.cy,a.fx,a.fy,...(a===ref?['基準','','','']:[a.cx-ref.cx,a.cy-ref.cy,df(a.fx,ref.fx),df(a.fy,ref.fy)])])]:[];
+ const f5=v=>typeof v=='string'?v:v===null?'—':fmt(+v.toPrecision(5));
+ $('ctab').innerHTML=A.length?'<thead><tr>'+H.map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+A.map((a,k)=>'<tr>'+cmpRows[k+1].map((v,i)=>i?`<td>${f5(v)}</td>`:`<th><i class="sw" style="background:${col(a)}"></i>${esc(v)}</th>`).join('')+'</tr>').join('')+'</tbody>':'';
+ $('csv').disabled=!A.length;$('warn').hidden=!w.length;$('warn').textContent=w.join('\n');$('warn').className='';
+ $('meta').textContent=`${A.length} ファイルを比較中`}
+function saveCsv(){const m={edge:'外周の中央値を差引',none:'差引なし'}[$('cbg').value],q=v=>v===null?'':/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':typeof v=='number'?+v.toPrecision(8):v;
+ const t='\uFEFF'+[...cmpRows,[],['チャンネル',cname(cur)],['バックグラウンド',m],['重心のしきい値 [%]',inp('cth')??10]].map(r=>r.map(q).join(',')).join('\r\n')+'\r\n';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='compare_'+clean(cname(cur))+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('csv').onclick=saveCsv;$('cref').onchange=e=>{refId=e.target.value};
 document.querySelectorAll('[data-v]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v==view));
 </script></body></html>
